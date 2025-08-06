@@ -98,6 +98,7 @@ bool Currency::generateGenesisBlock() {
 
 bool Currency::getBlockReward(size_t medianSize, size_t currentBlockSize, uint64_t alreadyGeneratedCoins,
   uint64_t fee, uint64_t& reward, int64_t& emissionChange) const {
+  
   assert(alreadyGeneratedCoins <= m_moneySupply);
   assert(m_emissionSpeedFactor > 0 && m_emissionSpeedFactor <= 8 * sizeof(uint64_t));
 
@@ -112,11 +113,19 @@ bool Currency::getBlockReward(size_t medianSize, size_t currentBlockSize, uint64
   uint64_t penalizedBaseReward = getPenalizedAmount(baseReward, medianSize, currentBlockSize);
   uint64_t penalizedFee = getPenalizedAmount(fee, medianSize, currentBlockSize);
 
-  emissionChange = penalizedBaseReward - (fee - penalizedFee);
-  reward = penalizedBaseReward + penalizedFee;
+  // const uint64_t TAIL_REWARD = 10 * 100000000;
+  const uint64_t TAIL_REWARD = 100000000; // 1 coin
+  if (penalizedBaseReward < TAIL_REWARD) {
+    reward = TAIL_REWARD + penalizedFee;
+    emissionChange = TAIL_REWARD;
+  } else {
+    reward = penalizedBaseReward + penalizedFee;
+    emissionChange = penalizedBaseReward;
+  }
 
   return true;
 }
+
 
 size_t Currency::maxBlockCumulativeSize(uint64_t height) const {
   assert(height <= std::numeric_limits<uint64_t>::max() / m_maxBlockSizeGrowthSpeedNumerator);
